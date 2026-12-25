@@ -8,7 +8,9 @@ import {
   Download,
   FileText,
   Plus,
-  X
+  X,
+  Pencil,
+  Trash2
 } from "lucide-react";
 
 const API_URL = "http://localhost:5000/api/notes";
@@ -20,13 +22,18 @@ export default function NotesPage() {
   const [category, setCategory] = useState("All");
 
   const [showForm, setShowForm] = useState(false);
+  const [editingNote, setEditingNote] = useState(null);
+
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Notes");
   const [file, setFile] = useState(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
 
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -37,7 +44,7 @@ export default function NotesPage() {
         const response = await axios.get(API_URL);
         setNotes(response.data.notes);
       } catch (err) {
-        setError("Unable to load notes. Please check your backend server.");
+        setError("Unable to load notes. Please check your backend.");
       } finally {
         setLoading(false);
       }
@@ -60,97 +67,186 @@ export default function NotesPage() {
     });
   }, [notes, search, category]);
 
-  // Upload notes to backend
-  async function handleUpload(e) {
+  function resetForm() {
+    setTitle("");
+    setSubject("");
+    setSelectedCategory("Notes");
+    setFile(null);
+    setEditingNote(null);
+    setFileInputKey((prev) => prev + 1);
+    setShowForm(false);
+  }
+
+  function openUploadForm() {
+    resetForm();
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+  }
+
+  function handleEdit(note) {
+    setEditingNote(note);
+    setTitle(note.title);
+    setSubject(note.subject);
+    setSelectedCategory(note.category);
+    setFile(null);
+    setError("");
+    setSuccess("");
+    setShowForm(true);
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Upload or update a note
+  async function handleSubmit(e) {
     e.preventDefault();
 
-    if (!file) {
-      setError("Please select a file.");
-      return;
-    }
-
-    setUploading(true);
+    setSaving(true);
     setError("");
     setSuccess("");
 
-    const formData = new FormData();
-
-    formData.append("title", title);
-    formData.append("subject", subject);
-    formData.append("category", selectedCategory);
-    formData.append("file", file);
-
     try {
-      const response = await axios.post(API_URL, formData);
+      if (editingNote) {
+        const response = await axios.put(
+          `${API_URL}/${editingNote._id}`,
+          {
+            title,
+            subject,
+            category: selectedCategory
+          }
+        );
 
-      setNotes((prev) => [response.data.note, ...prev]);
+        setNotes((prev) =>
+          prev.map((note) =>
+            note._id === editingNote._id
+              ? response.data.note
+              : note
+          )
+        );
 
-      setTitle("");
-      setSubject("");
-      setSelectedCategory("Notes");
-      setFile(null);
-      e.target.reset();
+        setSuccess("Note updated successfully!");
+      } else {
+        if (!file) {
+          setError("Please select a file.");
+          setSaving(false);
+          return;
+        }
 
-      setShowForm(false);
-      setSuccess("Notes uploaded successfully!");
+        const formData = new FormData();
+
+        formData.append("title", title);
+        formData.append("subject", subject);
+        formData.append("category", selectedCategory);
+        formData.append("file", file);
+
+        const response = await axios.post(API_URL, formData);
+
+        setNotes((prev) => [response.data.note, ...prev]);
+
+        setSuccess("Note uploaded successfully!");
+      }
+
+      resetForm();
     } catch (err) {
       setError(
-        err.response?.data?.message || "Notes upload failed. Please try again."
+        err.response?.data?.message ||
+        "Something went wrong. Please try again."
       );
     } finally {
-      setUploading(false);
+      setSaving(false);
+    }
+  }
+
+  // Delete note
+  async function handleDelete(note) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${note.title}"?`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(note._id);
+    setError("");
+    setSuccess("");
+
+    try {
+      await axios.delete(`${API_URL}/${note._id}`);
+
+      setNotes((prev) =>
+        prev.filter((item) => item._id !== note._id)
+      );
+
+      setSuccess("Note deleted successfully!");
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Unable to delete note."
+      );
+    } finally {
+      setDeletingId(null);
     }
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-7">
 
+      {/* Page heading */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-sm font-medium text-indigo-600">
             Academic Resources
           </p>
+
           <h1 className="mt-2 text-3xl font-bold text-slate-900">
             Notes Library
           </h1>
+
           <p className="mt-2 text-slate-500">
             Discover, organize and share your study materials.
           </p>
         </div>
 
         <button
-          onClick={() => {
-            setShowForm(!showForm);
-            setError("");
-            setSuccess("");
-          }}
+          onClick={openUploadForm}
           className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
         >
-          {showForm ? <X size={18} /> : <Plus size={18} />}
-          {showForm ? "Close Form" : "Upload Notes"}
+          <Plus size={18} />
+          Upload Notes
         </button>
       </section>
 
+      {/* Messages */}
       {error && (
-        <p className="rounded-xl bg-red-50 p-4 text-sm text-red-600">
+        <div className="rounded-xl bg-red-50 p-4 text-sm text-red-600">
           {error}
-        </p>
+        </div>
       )}
 
       {success && (
-        <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-600">
+        <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-600">
           {success}
-        </p>
+        </div>
       )}
 
+      {/* Upload and edit form */}
       {showForm && (
         <form
-          onSubmit={handleUpload}
+          onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
         >
-          <h2 className="text-lg font-bold text-slate-900">
-            Upload Study Material
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">
+              {editingNote ? "Edit Study Material" : "Upload Study Material"}
+            </h2>
+
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              aria-label="Close form"
+            >
+              <X size={20} />
+            </button>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <input
@@ -179,25 +275,49 @@ export default function NotesPage() {
               <option value="Practical">Practical</option>
             </select>
 
-            <input
-              required
-              type="file"
-              accept=".pdf,.doc,.docx,.ppt,.pptx"
-              onChange={(e) => setFile(e.target.files[0])}
-              className="rounded-xl border border-slate-200 p-2 text-sm"
-            />
+            {!editingNote && (
+              <input
+                key={fileInputKey}
+                required
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx"
+                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                className="rounded-xl border border-slate-200 p-2 text-sm"
+              />
+            )}
           </div>
 
-          <button
-            type="submit"
-            disabled={uploading}
-            className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {uploading ? "Uploading..." : "Upload Material"}
-          </button>
+          {editingNote && (
+            <p className="text-xs text-slate-500">
+              Editing updates note details. The existing uploaded file will remain unchanged.
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {saving
+                ? "Saving..."
+                : editingNote
+                  ? "Save Changes"
+                  : "Upload Material"}
+            </button>
+
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 
+      {/* Statistics */}
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <BookOpen className="text-indigo-600" size={23} />
@@ -215,14 +335,16 @@ export default function NotesPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <Upload className="text-emerald-600" size={23} />
-          <p className="mt-3 text-sm text-slate-500">Uploaded Resources</p>
+          <p className="mt-3 text-sm text-slate-500">Stored Resources</p>
           <h2 className="mt-1 text-2xl font-bold">{notes.length}</h2>
         </div>
       </section>
 
+      {/* Search and filter */}
       <section className="flex flex-col gap-3 sm:flex-row">
         <div className="flex flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4">
           <Search size={19} className="text-slate-400" />
+
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -243,11 +365,13 @@ export default function NotesPage() {
         </select>
       </section>
 
+      {/* Notes list */}
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">
             Available Resources
           </h2>
+
           <p className="text-sm text-slate-500">
             {filteredNotes.length} resources found
           </p>
@@ -268,6 +392,7 @@ export default function NotesPage() {
                   <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
                     <FileText size={23} />
                   </div>
+
                   <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">
                     {note.category}
                   </span>
@@ -281,6 +406,10 @@ export default function NotesPage() {
                   {note.subject}
                 </p>
 
+                <p className="mt-1 truncate text-xs text-slate-400">
+                  {note.fileName}
+                </p>
+
                 <a
                   href={`${SERVER_URL}${note.fileUrl}`}
                   download={note.fileName}
@@ -289,15 +418,36 @@ export default function NotesPage() {
                   <Download size={17} />
                   Download
                 </a>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => handleEdit(note)}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+                  >
+                    <Pencil size={16} />
+                    Edit
+                  </button>
+
+                  <button
+                    onClick={() => handleDelete(note)}
+                    disabled={deletingId === note._id}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    <Trash2 size={16} />
+                    {deletingId === note._id ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-300 py-12 text-center">
             <Search className="mx-auto text-slate-400" size={30} />
+
             <p className="mt-3 font-semibold text-slate-700">
               No resources found
             </p>
+
             <p className="mt-1 text-sm text-slate-500">
               Upload a resource or try another search.
             </p>
