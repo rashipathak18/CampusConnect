@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 const menuItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
@@ -24,6 +26,14 @@ const menuItems = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+    const navigate = useNavigate();
+const { logout } = useAuth();
+
+const handleLogout = () => {
+  logout();
+  onClose?.();
+  navigate("/login");
+};
   return (
     <>
       {isOpen && (
@@ -99,7 +109,10 @@ export default function Sidebar({ isOpen, onClose }) {
             Settings
           </NavLink>
 
-          <button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-red-500 hover:bg-red-50">
+<button
+  onClick={handleLogout}
+  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-red-500 hover:bg-red-50"
+>
             <LogOut size={19} />
             Sign out
           </button>

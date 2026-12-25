@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 
 import connectDB from "./config/db.js";
 import noteRoutes from "./routes/noteRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 
@@ -15,6 +16,7 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Middleware
 app.use(cors({
   origin: "http://localhost:5173"
 }));
@@ -29,7 +31,9 @@ app.use(
 
 // API routes
 app.use("/api/notes", noteRoutes);
+app.use("/api/auth", authRoutes);
 
+// Health check
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -37,6 +41,7 @@ app.get("/", (req, res) => {
   });
 });
 
+// Start server
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {

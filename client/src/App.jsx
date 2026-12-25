@@ -2,33 +2,150 @@
 import {
   BrowserRouter,
   Routes,
-  Route
+  Route,
+  Navigate
 } from "react-router-dom";
+
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 import ModulePage from "./pages/ModulePage";
+import NotesPage from "./pages/NotesPage";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+
+// Protect dashboard pages
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? children
+    : <Navigate to="/login" replace />;
+}
+
+// Redirect logged-in users away from auth pages
+function GuestRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+
+  return isAuthenticated
+    ? <Navigate to="/" replace />
+    : children;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      {/* Authentication pages */}
+      <Route
+        path="/login"
+        element={
+          <GuestRoute>
+            <Login />
+          </GuestRoute>
+        }
+      />
+
+      <Route
+        path="/register"
+        element={
+          <GuestRoute>
+            <Register />
+          </GuestRoute>
+        }
+      />
+
+      {/* Protected dashboard */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <Dashboard />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/notes"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <NotesPage />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/assignments"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ModulePage module="assignments" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/community"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ModulePage module="community" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/events"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ModulePage module="events" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/helpdesk"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ModulePage module="helpdesk" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <DashboardLayout>
+              <ModulePage module="settings" />
+            </DashboardLayout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <DashboardLayout>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-
-       <Route path="/notes" element={<NotesPage />} />
-          <Route path="/assignments" element={<ModulePage module="assignments" />} />
-          <Route path="/community" element={<ModulePage module="community" />} />
-          <Route path="/events" element={<ModulePage module="events" />} />
-          <Route path="/helpdesk" element={<ModulePage module="helpdesk" />} />
-          <Route path="/settings" element={<ModulePage module="settings" />} />
-
-          <Route path="*" element={<h1 className="text-2xl font-bold">404 - Page Not Found</h1>} />
-        </Routes>
-      </DashboardLayout>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
 
 export default App;
-import NotesPage from "./pages/NotesPage";

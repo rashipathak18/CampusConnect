@@ -1,4 +1,4 @@
-
+import { useAuth } from "../../context/AuthContext";
 import {
   Search,
   Bell,
@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 export default function Topbar({ onMenuClick }) {
+    const { user } = useAuth();
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:px-8">
       <div className="flex items-center gap-4">
@@ -40,16 +41,18 @@ export default function Topbar({ onMenuClick }) {
 
         <div className="flex items-center gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
-            R
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
+  {user?.name?.charAt(0).toUpperCase() || "S"}
+</div>
           </div>
 
           <div className="hidden sm:block">
             <p className="text-sm font-semibold text-slate-800">
-              Student
-            </p>
-            <p className="text-xs text-slate-500">
-              Student Account
-            </p>
+  {user?.name || "Student"}
+</p>
+<p className="text-xs text-slate-500">
+  {user?.email || "Student Account"}
+</p>
           </div>
 
           <ChevronDown size={16} className="hidden text-slate-400 sm:block" />
