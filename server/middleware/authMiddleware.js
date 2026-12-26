@@ -1,5 +1,6 @@
 
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 // Verify user authentication
 export const protect = (req, res, next) => {
@@ -13,14 +14,39 @@ export const protect = (req, res, next) => {
       });
     }
 
+    // Extract JWT token from Authorization header
     const token = authHeader.split(" ")[1];
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Server authentication is not configured."
+      });
+    }
 
     const decoded = jwt.verify(
       token,
-      process.env.JWT_SECRET
+      process.env.JWT_SECRET,
+      {
+        algorithms: ["HS256"]
+      }
     );
 
-    req.user = decoded;
+    if (
+      typeof decoded !== "object" ||
+      !mongoose.isValidObjectId(decoded.id) ||
+      !["admin", "student"].includes(decoded.role)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid authentication token."
+      });
+    }
+
+    req.user = {
+      id: decoded.id.toString(),
+      role: decoded.role
+    };
 
     next();
 

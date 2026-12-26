@@ -5,7 +5,8 @@ import {
   submitAssignment,
   getMySubmissions,
   getAssignmentSubmissions,
-  gradeSubmission
+  gradeSubmission,
+  downloadSubmission
 } from "../controllers/submissionController.js";
 
 import {
@@ -13,7 +14,10 @@ import {
   adminOnly
 } from "../middleware/authMiddleware.js";
 
-import upload from "../middleware/upload.js";
+import {
+  uploadSingle,
+  validateUploadedFile
+} from "../middleware/upload.js";
 
 const router = express.Router();
 
@@ -21,15 +25,23 @@ const router = express.Router();
 router.post(
   "/:assignmentId",
   protect,
-  upload.single("file"),
+  uploadSingle,
+  validateUploadedFile,
   submitAssignment
 );
 
-// Student views their submissions
+// Student views their own submissions
 router.get(
   "/my",
   protect,
   getMySubmissions
+);
+
+// Authenticated users can download authorized submissions
+router.get(
+  "/:submissionId/download",
+  protect,
+  downloadSubmission
 );
 
 // Admin views submissions for an assignment

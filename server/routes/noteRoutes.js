@@ -5,23 +5,68 @@ import {
   getNotes,
   createNote,
   updateNote,
-  deleteNote
+  deleteNote,
+  downloadNote,
+  previewNote
 } from "../controllers/noteController.js";
 
-import upload from "../middleware/upload.js";
+import {
+  protect,
+  adminOnly
+} from "../middleware/authMiddleware.js";
+
+import {
+  uploadSingle,
+  validateUploadedFile
+} from "../middleware/upload.js";
 
 const router = express.Router();
 
-// Get all notes
-router.get("/", getNotes);
+// Students and admins can view notes
+router.get(
+  "/",
+  protect,
+  getNotes
+);
 
-// Upload a new note
-router.post("/", upload.single("file"), createNote);
+// Authenticated users can download notes
+router.get(
+  "/:id/download",
+  protect,
+  downloadNote
+);
 
-// Update note details
-router.put("/:id", updateNote);
+// Authenticated users can preview documents
+router.get(
+  "/:id/preview",
+  protect,
+  previewNote
+);
 
-// Delete a note
-router.delete("/:id", deleteNote);
+// Only admins can upload notes
+router.post(
+  "/",
+  protect,
+  adminOnly,
+  uploadSingle,
+  validateUploadedFile,
+  createNote
+);
+
+// Only admins can update notes
+router.put(
+  "/:id",
+  protect,
+  adminOnly,
+  updateNote
+);
+
+// Only admins can delete notes
+router.delete(
+  "/:id",
+  protect,
+  adminOnly,
+  deleteNote
+);
 
 export default router;

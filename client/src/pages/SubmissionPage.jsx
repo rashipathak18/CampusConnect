@@ -35,6 +35,7 @@ export default function SubmissionPage() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [downloadingId, setDownloadingId] = useState(null);
 
   // Load assignments and student submissions
   useEffect(() => {
@@ -184,6 +185,39 @@ export default function SubmissionPage() {
       setGradingId(null);
     }
   }
+
+async function handleDownload(submission) {
+  setDownloadingId(submission._id);
+  setError("");
+
+  try {
+    const response = await axios.get(
+      `${API_URL}/submissions/${submission._id}/download`,
+      {
+        headers,
+        responseType: "blob"
+      }
+    );
+
+    const blob = new Blob([response.data]);
+    const downloadUrl = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = submission.fileName || "submission-file";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(downloadUrl);
+
+  } catch (err) {
+    setError("Unable to download the submission file. Please try again.");
+  } finally {
+    setDownloadingId(null);
+  }
+}
 
   const selectedAssignmentData = assignments.find(
     (item) => item._id === selectedAssignment
@@ -383,14 +417,17 @@ export default function SubmissionPage() {
                         ).toLocaleString("en-IN")}
                       </p>
 
-                      <a
-                        href={`${SERVER_URL}${submission.fileUrl}`}
-                        download={submission.fileName}
-                        className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-                      >
-                        <Download size={16} />
-                        Download Submission
-                      </a>
+                      <button
+  type="button"
+  onClick={() => handleDownload(submission)}
+  disabled={downloadingId === submission._id}
+  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+>
+  <Download size={16} />
+  {downloadingId === submission._id
+    ? "Downloading..."
+    : "Download Submission"}
+</button>
 
                       {submission.status === "graded" && (
                         <div className="mt-4 rounded-xl bg-emerald-50 p-4">
@@ -460,15 +497,17 @@ export default function SubmissionPage() {
                           <p className="text-sm font-medium text-slate-700">
                             {submission.fileName}
                           </p>
-
-                          <a
-                            href={`${SERVER_URL}${submission.fileUrl}`}
-                            download={submission.fileName}
-                            className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600"
-                          >
-                            <Download size={16} />
-                            Download Student File
-                          </a>
+<button
+  type="button"
+  onClick={() => handleDownload(submission)}
+  disabled={downloadingId === submission._id}
+  className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 disabled:opacity-50"
+>
+  <Download size={16} />
+  {downloadingId === submission._id
+    ? "Downloading..."
+    : "Download Student File"}
+</button>
                         </div>
 
                         <div className="mt-5 space-y-3">

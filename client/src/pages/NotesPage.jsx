@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
+
 import {
   BookOpen,
   Search,
@@ -10,13 +11,26 @@ import {
   Plus,
   X,
   Pencil,
-  Trash2
+  Trash2,
+  Eye
 } from "lucide-react";
 
+import { useAuth } from "../context/AuthContext";
+
 const API_URL = "http://localhost:5000/api/notes";
-const SERVER_URL = "http://localhost:5000";
+
+const supportedExtensions = [
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".ppt",
+  ".pptx"
+];
 
 export default function NotesPage() {
+  const { token, user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [notes, setNotes] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
@@ -33,25 +47,61 @@ export default function NotesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const [previewingId, setPreviewingId] = useState(null);
+
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewTitle, setPreviewTitle] = useState("");
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Fetch notes from MongoDB
-  useEffect(() => {
-    const fetchNotes = async () => {
-      try {
-        const response = await axios.get(API_URL);
-        setNotes(response.data.notes);
-      } catch (err) {
-        setError("Unable to load notes. Please check your backend.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const getAuthConfig = () => ({
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
 
+  // Fetch notes
+  useEffect(() => {
+    let active = true;
+
+    async function fetchNotes() {
+      if (!token) {
+        setLoading(false);
+        setError("Please login to access study materials.");
+        return;
+      }
+
+      try {
+        const response = await axios.get(
+          API_URL,
+          getAuthConfig()
+        );
+
+        if (active) {
+          setNotes(response.data.notes);
+          setError("");
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err.response?.data?.message ||
+            "Unable to load notes."
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    setLoading(true);
     fetchNotes();
-  }, []);
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   // Search and category filtering
   const filteredNotes = useMemo(() => {
@@ -67,6 +117,17 @@ export default function NotesPage() {
     });
   }, [notes, search, category]);
 
+  function getExtension(fileName) {
+    return fileName
+      ?.slice(fileName.lastIndexOf("."))
+      .toLowerCase();
+  }
+
+  function isPreviewSupported(fileName) {
+    return supportedExtensions.includes(getExtension(fileName));
+  }
+
+  // Reset form
   function resetForm() {
     setTitle("");
     setSubject("");
@@ -77,29 +138,49 @@ export default function NotesPage() {
     setShowForm(false);
   }
 
+  // Open upload form
   function openUploadForm() {
+    if (!isAdmin) return;
+
     resetForm();
     setError("");
     setSuccess("");
     setShowForm(true);
   }
 
+  // Edit note
   function handleEdit(note) {
+    if (!isAdmin) return;
+
     setEditingNote(note);
     setTitle(note.title);
     setSubject(note.subject);
     setSelectedCategory(note.category);
     setFile(null);
+
     setError("");
     setSuccess("");
     setShowForm(true);
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   }
 
-  // Upload or update a note
+  // Upload or update note
   async function handleSubmit(e) {
     e.preventDefault();
+
+    if (!isAdmin) {
+      setError("Only admins can manage study materials.");
+      return;
+    }
+
+    if (!title.trim() || !subject.trim()) {
+      setError("Please enter title and subject.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -110,10 +191,11 @@ export default function NotesPage() {
         const response = await axios.put(
           `${API_URL}/${editingNote._id}`,
           {
-            title,
-            subject,
+            title: title.trim(),
+            subject: subject.trim(),
             category: selectedCategory
-          }
+          },
+          getAuthConfig()
         );
 
         setNotes((prev) =>
@@ -128,7 +210,6 @@ export default function NotesPage() {
       } else {
         if (!file) {
           setError("Please select a file.");
-          setSaving(false);
           return;
         }
 
@@ -139,14 +220,22 @@ export default function NotesPage() {
         formData.append("category", selectedCategory);
         formData.append("file", file);
 
-        const response = await axios.post(API_URL, formData);
+        const response = await axios.post(
+          API_URL,
+          formData,
+          getAuthConfig()
+        );
 
-        setNotes((prev) => [response.data.note, ...prev]);
+        setNotes((prev) => [
+          response.data.note,
+          ...prev
+        ]);
 
         setSuccess("Note uploaded successfully!");
       }
 
       resetForm();
+
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -159,6 +248,8 @@ export default function NotesPage() {
 
   // Delete note
   async function handleDelete(note) {
+    if (!isAdmin) return;
+
     const confirmed = window.confirm(
       `Are you sure you want to delete "${note.title}"?`
     );
@@ -170,20 +261,114 @@ export default function NotesPage() {
     setSuccess("");
 
     try {
-      await axios.delete(`${API_URL}/${note._id}`);
+      await axios.delete(
+        `${API_URL}/${note._id}`,
+        getAuthConfig()
+      );
 
       setNotes((prev) =>
         prev.filter((item) => item._id !== note._id)
       );
 
       setSuccess("Note deleted successfully!");
+
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to delete note."
+        err.response?.data?.message ||
+        "Unable to delete note."
       );
     } finally {
       setDeletingId(null);
     }
+  }
+
+  // Secure download
+  async function handleDownload(note) {
+    setDownloadingId(note._id);
+    setError("");
+
+    try {
+      const response = await axios.get(
+        `${API_URL}/${note._id}/download`,
+        {
+          ...getAuthConfig(),
+          responseType: "blob"
+        }
+      );
+
+      const blob = new Blob([response.data]);
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = note.fileName || "study-material";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+
+    } catch (err) {
+      setError("Unable to download note. Please try again.");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
+  // Secure preview of all supported formats
+  async function handlePreview(note) {
+    if (!isPreviewSupported(note.fileName)) {
+      setError("This document format is not supported.");
+      return;
+    }
+
+    setPreviewingId(note._id);
+    setError("");
+
+    try {
+      const response = await axios.get(
+        `${API_URL}/${note._id}/preview`,
+        {
+          ...getAuthConfig(),
+          responseType: "blob"
+        }
+      );
+
+      const pdfBlob = new Blob(
+        [response.data],
+        { type: "application/pdf" }
+      );
+
+      const url = window.URL.createObjectURL(pdfBlob);
+
+      setPreviewUrl(url);
+      setPreviewTitle(note.title);
+
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        "Unable to preview document. Please try downloading it."
+      );
+    } finally {
+      setPreviewingId(null);
+    }
+  }
+
+  // Release preview URL when modal closes or another file opens
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        window.URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  function closePreview() {
+    setPreviewUrl("");
+    setPreviewTitle("");
   }
 
   return (
@@ -205,13 +390,15 @@ export default function NotesPage() {
           </p>
         </div>
 
-        <button
-          onClick={openUploadForm}
-          className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          <Plus size={18} />
-          Upload Notes
-        </button>
+        {isAdmin && (
+          <button
+            onClick={openUploadForm}
+            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            <Plus size={18} />
+            Upload Notes
+          </button>
+        )}
       </section>
 
       {/* Messages */}
@@ -227,15 +414,17 @@ export default function NotesPage() {
         </div>
       )}
 
-      {/* Upload and edit form */}
-      {showForm && (
+      {/* Upload form */}
+      {showForm && isAdmin && (
         <form
           onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
         >
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">
-              {editingNote ? "Edit Study Material" : "Upload Study Material"}
+              {editingNote
+                ? "Edit Study Material"
+                : "Upload Study Material"}
             </h2>
 
             <button
@@ -281,7 +470,9 @@ export default function NotesPage() {
                 required
                 type="file"
                 accept=".pdf,.doc,.docx,.ppt,.pptx"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                onChange={(e) =>
+                  setFile(e.target.files?.[0] || null)
+                }
                 className="rounded-xl border border-slate-200 p-2 text-sm"
               />
             )}
@@ -410,33 +601,58 @@ export default function NotesPage() {
                   {note.fileName}
                 </p>
 
-                <a
-                  href={`${SERVER_URL}${note.fileUrl}`}
-                  download={note.fileName}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+                {/* Preview document */}
+                {isPreviewSupported(note.fileName) && (
+                  <button
+                    type="button"
+                    onClick={() => handlePreview(note)}
+                    disabled={previewingId === note._id}
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 py-3 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+                  >
+                    <Eye size={17} />
+
+                    {previewingId === note._id
+                      ? "Preparing Preview..."
+                      : "View Document"}
+                  </button>
+                )}
+
+                {/* Download */}
+                <button
+                  type="button"
+                  onClick={() => handleDownload(note)}
+                  disabled={downloadingId === note._id}
+                  className={`${isPreviewSupported(note.fileName) ? "mt-2" : "mt-5"} flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50`}
                 >
                   <Download size={17} />
-                  Download
-                </a>
+                  {downloadingId === note._id
+                    ? "Downloading..."
+                    : "Download"}
+                </button>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => handleEdit(note)}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
-                  >
-                    <Pencil size={16} />
-                    Edit
-                  </button>
+                {/* Admin controls */}
+                {isAdmin && (
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => handleEdit(note)}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50"
+                    >
+                      <Pencil size={16} />
+                      Edit
+                    </button>
 
-                  <button
-                    onClick={() => handleDelete(note)}
-                    disabled={deletingId === note._id}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                  >
-                    <Trash2 size={16} />
-                    {deletingId === note._id ? "Deleting..." : "Delete"}
-                  </button>
-                </div>
+                    <button
+                      onClick={() => handleDelete(note)}
+                      disabled={deletingId === note._id}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-red-200 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 size={16} />
+                      {deletingId === note._id
+                        ? "Deleting..."
+                        : "Delete"}
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -454,6 +670,50 @@ export default function NotesPage() {
           </div>
         )}
       </section>
+
+      {/* Document preview modal */}
+      {previewUrl && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-6">
+          <div className="flex h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+              <div className="min-w-0">
+                <h2 className="truncate font-bold text-slate-900">
+                  {previewTitle}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Document Preview
+                </p>
+              </div>
+
+              <button
+                onClick={closePreview}
+                className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close preview"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 bg-slate-100 p-2 sm:p-4">
+              <iframe
+                src={previewUrl}
+                title="CampusConnect Document Preview"
+                className="h-full w-full rounded-lg bg-white"
+              />
+            </div>
+
+            <div className="flex justify-end border-t border-slate-200 p-3">
+              <button
+                onClick={closePreview}
+                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

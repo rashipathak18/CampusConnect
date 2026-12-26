@@ -229,3 +229,85 @@ export const gradeSubmission = async (req, res) => {
     });
   }
 };
+
+// Securely download a submission file
+export const downloadSubmission = async (req, res) => {
+  try {
+    const { submissionId } = req.params;
+
+    if (!mongoose.isValidObjectId(submissionId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid submission ID."
+      });
+    }
+
+    const submission = await Submission.findById(submissionId);
+
+    if (!submission) {
+      return res.status(404).json({
+        success: false,
+        message: "Submission not found."
+      });
+    }
+
+    // Students can download only their own files.
+    // Admins can download all submissions.
+    if (
+      req.user.role !== "admin" &&
+      submission.student.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to download this file."
+      });
+    }
+
+    const fileName = path.basename(submission.fileUrl || "");
+
+    if (!fileName) {
+      return res.status(404).json({
+        success: false,
+        message: "Submission file not found."
+      });
+    }
+
+    const filePath = path.resolve(
+      uploadsDirectory,
+      fileName
+    );
+
+    if (!filePath.startsWith(uploadsDirectory + path.sep)) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid file path."
+      });
+    }
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: "Submission file is missing."
+      });
+    }
+
+    res.download(
+      filePath,
+      path.basename(submission.fileName),
+      (error) => {
+        if (error && !res.headersSent) {
+          res.status(500).json({
+            success: false,
+            message: "Unable to download submission."
+          });
+        }
+      }
+    );
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Unable to download submission."
+    });
+  }
+};

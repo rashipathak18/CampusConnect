@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -6,12 +5,14 @@ import {
   loginUser
 } from "../controllers/authController.js";
 
+import {
+  loginLimiter,
+  registerLimiter
+} from "../middleware/rateLimitMiddleware.js";
+
 const router = express.Router();
 
-// Student registration
-router.post("/register", registerUser);
-
-// Student login
-router.post("/login", loginUser);
+router.post("/register", registerLimiter, registerUser);
+router.post("/login", loginLimiter, loginUser);
 
 export default router;
