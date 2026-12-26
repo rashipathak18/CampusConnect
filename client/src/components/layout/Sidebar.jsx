@@ -9,7 +9,8 @@ import {
   Settings,
   GraduationCap,
   LogOut,
-  X
+  X,
+FileCheck2
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
@@ -23,6 +24,7 @@ const menuItems = [
   { label: "Community", icon: Users, path: "/community" },
   { label: "Events", icon: CalendarDays, path: "/events" },
   { label: "Helpdesk", icon: Headset, path: "/helpdesk" },
+  { label: "Submissions", icon: FileCheck2, path: "/submissions" },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
