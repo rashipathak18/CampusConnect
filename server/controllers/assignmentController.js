@@ -1,5 +1,6 @@
 
 import Assignment from "../models/Assignment.js";
+import { notifyAllStudents } from "../utils/notificationService.js";
 
 // Get all assignments
 export const getAssignments = async (req, res) => {
@@ -61,6 +62,12 @@ export const createAssignment = async (req, res) => {
       maxMarks: maxMarks ?? 100,
       createdBy: req.user.id
     });
+    await notifyAllStudents(req.app.get("io"), {
+  title: "New Assignment Added",
+  message: `${assignment.title} has been added for ${assignment.subject}.`,
+  type: "assignment",
+  link: "/assignments"
+});
 
     res.status(201).json({
       success: true,

@@ -20,7 +20,7 @@ import CommunityPage from "./pages/CommunityPage";
 import EventsPage from "./pages/EventsPage";
 import HelpdeskPage from "./pages/HelpdeskPage";
 import AdminDashboard from "./pages/AdminDashboard";
-
+import { NotificationProvider } from "./context/NotificationContext";
 // Protect dashboard pages
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -160,12 +160,13 @@ function AppRoutes() {
     </Routes>
   );
 }
-
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <NotificationProvider>
+          <AppRoutes />
+        </NotificationProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import mongoose from "mongoose";
+import { sendNotification } from "../utils/notificationService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -207,6 +208,13 @@ export const gradeSubmission = async (req, res) => {
     submission.status = "graded";
 
     await submission.save();
+    await sendNotification(req.app.get("io"), {
+  recipient: submission.student,
+  title: "Assignment Graded!",
+  message: `Your assignment has been graded. You received ${marks}/${submission.assignment.maxMarks} marks.`,
+  type: "grade",
+  link: "/submissions"
+});
 
     res.status(200).json({
       success: true,

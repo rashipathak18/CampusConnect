@@ -1,6 +1,6 @@
 
 import Ticket from "../models/Ticket.js";
-
+import { sendNotification } from "../utils/notificationService.js";
 // Create a support ticket (Student)
 export const createTicket = async (req, res) => {
   try {
@@ -38,8 +38,18 @@ export const createTicket = async (req, res) => {
       category,
       priority: priority || "Medium"
     });
+await ticket.save();
 
-    await ticket.populate("student", "name email");
+// Notify the student about ticket update
+await sendNotification(req.app.get("io"), {
+  recipient: ticket.student,
+  title: "Helpdesk Ticket Updated",
+  message: `Your ticket "${ticket.subject}" has been updated. Status: ${ticket.status}. ${ticket.adminResponse ? "Admin Response: " + ticket.adminResponse : ""}`,
+  type: "helpdesk",
+  link: "/helpdesk"
+});
+
+await ticket.populate("student", "name email");
 
     res.status(201).json({
       success: true,

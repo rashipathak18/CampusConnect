@@ -1,5 +1,6 @@
 
 import Event from "../models/Event.js";
+import { notifyAllStudents } from "../utils/notificationService.js";
 
 // Get all events
 export const getEvents = async (req, res) => {
@@ -90,7 +91,12 @@ export const createEvent = async (req, res) => {
       capacity: parsedCapacity,
       createdBy: req.user.id
     });
-
+await notifyAllStudents(req.app.get("io"), {
+  title: "New Campus Event",
+  message: `${event.title} is now open for registration at ${event.venue}.`,
+  type: "event",
+  link: "/events"
+});
     res.status(201).json({
       success: true,
       message: "Event created successfully!",
