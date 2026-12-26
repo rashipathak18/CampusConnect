@@ -18,6 +18,7 @@ import AssignmentsPage from "./pages/AssignmentsPage";
 import SubmissionPage from "./pages/SubmissionPage";
 import CommunityPage from "./pages/CommunityPage";
 import EventsPage from "./pages/EventsPage";
+import HelpdeskPage from "./pages/HelpdeskPage";
 // Protect dashboard pages
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -129,7 +130,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <DashboardLayout>
-              <ModulePage module="helpdesk" />
+             <HelpdeskPage />
             </DashboardLayout>
           </ProtectedRoute>
         }
