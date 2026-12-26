@@ -19,6 +19,8 @@ import SubmissionPage from "./pages/SubmissionPage";
 import CommunityPage from "./pages/CommunityPage";
 import EventsPage from "./pages/EventsPage";
 import HelpdeskPage from "./pages/HelpdeskPage";
+import AdminDashboard from "./pages/AdminDashboard";
+
 // Protect dashboard pages
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -35,6 +37,13 @@ function GuestRoute({ children }) {
   return isAuthenticated
     ? <Navigate to="/" replace />
     : children;
+}
+function DashboardHome() {
+  const { user } = useAuth();
+
+  return user?.role === "admin"
+    ? <AdminDashboard />
+    : <Dashboard />;
 }
 
 function AppRoutes() {
@@ -61,15 +70,15 @@ function AppRoutes() {
 
       {/* Protected dashboard */}
       <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <DashboardLayout>
-              <Dashboard />
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
+  path="/"
+  element={
+    <ProtectedRoute>
+      <DashboardLayout>
+        <DashboardHome />
+      </DashboardLayout>
+    </ProtectedRoute>
+  }
+/>
 
       <Route
         path="/notes"

@@ -13,6 +13,7 @@ import submissionRoutes from "./routes/submissionRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import ticketRoutes from "./routes/ticketRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -41,6 +42,7 @@ app.use("/api/submissions", submissionRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/tickets", ticketRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 // Health check
 app.get("/", (req, res) => {
   res.json({
