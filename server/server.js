@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 import connectDB from "./config/db.js";
 import noteRoutes from "./routes/noteRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import assignmentRoutes from "./routes/assignmentRoutes.js";
 
 dotenv.config();
 
@@ -32,7 +33,7 @@ app.use(
 // API routes
 app.use("/api/notes", noteRoutes);
 app.use("/api/auth", authRoutes);
-
+app.use("/api/assignments", assignmentRoutes);
 // Health check
 app.get("/", (req, res) => {
   res.json({
