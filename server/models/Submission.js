@@ -25,6 +25,37 @@ const submissionSchema = new mongoose.Schema(
       required: true
     },
 
+    // Local or Cloudinary storage
+    storageProvider: {
+      type: String,
+      enum: ["local", "cloudinary"],
+      default: "local"
+    },
+
+    // Cloudinary file identifiers
+    cloudinaryPublicId: {
+      type: String,
+      default: null
+    },
+
+    cloudinaryAssetId: {
+      type: String,
+      default: null
+    },
+
+    // Cloudinary resource settings
+    cloudinaryResourceType: {
+      type: String,
+      enum: ["image", "video", "raw"],
+      default: "raw"
+    },
+
+    cloudinaryDeliveryType: {
+      type: String,
+      enum: ["upload", "private", "authenticated"],
+      default: "authenticated"
+    },
+
     submittedAt: {
       type: Date,
       default: Date.now
@@ -53,7 +84,7 @@ const submissionSchema = new mongoose.Schema(
 );
 
 // One submission per student per assignment.
-// Resubmission will update the existing record.
+// Resubmission updates the existing record.
 submissionSchema.index(
   { assignment: 1, student: 1 },
   { unique: true }
