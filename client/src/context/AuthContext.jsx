@@ -1,11 +1,10 @@
 
 import { createContext, useContext, useState } from "react";
 import axios from "axios";
-
+import { API_URL as API_ROOT } from "../config/api.js";
 const AuthContext = createContext(null);
 
-const API_URL = "http://localhost:5000/api/auth";
-
+const API_URL = `${API_ROOT}/auth`;
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {

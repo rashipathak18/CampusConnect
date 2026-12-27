@@ -14,8 +14,8 @@ import {
   AlertCircle
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-
-const API_URL = "http://localhost:5000/api/dashboard/stats";
+import { API_URL as API_ROOT } from "../config/api.js";
+const API_URL = `${API_ROOT}/dashboard/stats`;
 
 export default function AdminDashboard() {
   const { token, user } = useAuth();

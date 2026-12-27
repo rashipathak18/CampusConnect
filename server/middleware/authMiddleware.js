@@ -14,10 +14,9 @@ export const protect = (req, res, next) => {
       });
     }
 
-    // Extract JWT token from Authorization header
     const token = authHeader.split(" ")[1];
 
-    if (!process.env.JWT_SECRET) {
+    if (!token || !process.env.JWT_SECRET) {
       return res.status(500).json({
         success: false,
         message: "Server authentication is not configured."
@@ -64,6 +63,18 @@ export const adminOnly = (req, res, next) => {
     return res.status(403).json({
       success: false,
       message: "Access denied. Admin permission required."
+    });
+  }
+
+  next();
+};
+
+// Allow only student users
+export const studentOnly = (req, res, next) => {
+  if (req.user?.role !== "student") {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Student permission required."
     });
   }
 

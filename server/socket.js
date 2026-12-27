@@ -3,10 +3,17 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 
 export const initializeSocket = (httpServer) => {
+  const allowedOrigins = (
+    process.env.FRONTEND_URLS || "http://localhost:5173"
+  )
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
   const io = new Server(httpServer, {
     cors: {
-      origin: "http://localhost:5173",
-      methods: ["GET", "POST"],
+      origin: allowedOrigins,
+      methods: ["GET", "POST"]
     }
   });
 
@@ -21,7 +28,8 @@ export const initializeSocket = (httpServer) => {
     try {
       const decoded = jwt.verify(
         token,
-        process.env.JWT_SECRET
+        process.env.JWT_SECRET,
+        { algorithms: ["HS256"] }
       );
 
       if (!decoded.id) {

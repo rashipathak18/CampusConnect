@@ -2,8 +2,6 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
 import { createServer } from "http";
 
 import connectDB from "./config/db.js";
@@ -24,23 +22,34 @@ dotenv.config();
 const app = express();
 const httpServer = createServer(app);
 
-const io = initializeSocket(httpServer);
+const allowedOrigins = (
+  process.env.FRONTEND_URLS || "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
-// Make Socket.IO available to API controllers
-app.set("io", io);
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Middleware
+// Configure CORS
 app.use(
   cors({
-    origin: "http://localhost:5173"
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin not allowed by CORS."));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
   })
 );
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+// Socket.IO
+const io = initializeSocket(httpServer);
+app.set("io", io);
 
 // API routes
 app.use("/api/notes", noteRoutes);
@@ -68,9 +77,10 @@ const startServer = async () => {
   try {
     await connectDB();
 
-    httpServer.listen(PORT, () => {
+    httpServer.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
+
   } catch (error) {
     console.error("Server startup failed:", error);
     process.exit(1);

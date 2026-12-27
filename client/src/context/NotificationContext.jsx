@@ -9,10 +9,14 @@ import {
 import { io } from "socket.io-client";
 import axios from "axios";
 import { useAuth } from "./AuthContext";
+import {
+  API_URL as API_ROOT,
+  SOCKET_URL
+} from "../config/api.js";
 
 const NotificationContext = createContext(null);
 
-const API_URL = "http://localhost:5000/api/notifications";
+const API_URL = `${API_ROOT}/notifications`;
 
 export function NotificationProvider({ children }) {
   const { token } = useAuth();
@@ -52,7 +56,7 @@ export function NotificationProvider({ children }) {
     fetchNotifications();
 
     // Connect Socket.IO
-    const socket = io("http://localhost:5000", {
+   const socket = io(SOCKET_URL, {
       autoConnect: false,
       auth: { token }
     });

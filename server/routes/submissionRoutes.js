@@ -11,7 +11,8 @@ import {
 
 import {
   protect,
-  adminOnly
+  adminOnly,
+  studentOnly
 } from "../middleware/authMiddleware.js";
 
 import {
@@ -25,6 +26,7 @@ const router = express.Router();
 router.post(
   "/:assignmentId",
   protect,
+  studentOnly,
   uploadSingle,
   validateUploadedFile,
   submitAssignment
@@ -34,10 +36,11 @@ router.post(
 router.get(
   "/my",
   protect,
+  studentOnly,
   getMySubmissions
 );
 
-// Authenticated users can download authorized submissions
+// Admin and authorized student download submissions
 router.get(
   "/:submissionId/download",
   protect,

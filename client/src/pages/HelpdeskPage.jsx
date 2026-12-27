@@ -12,8 +12,9 @@ import {
   Send
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { API_URL as API_ROOT } from "../config/api.js";
 
-const API_URL = "http://localhost:5000/api/tickets";
+const API_URL = `${API_ROOT}/tickets`;
 
 const emptyForm = {
   subject: "",

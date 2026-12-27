@@ -11,9 +11,12 @@ import {
   ClipboardList
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-
-const API_URL = "http://localhost:5000/api";
-const SERVER_URL = "http://localhost:5000";
+import {
+  API_URL as API_ROOT,
+  API_BASE_URL
+} from "../config/api.js";
+const API_URL = API_ROOT;
+const SERVER_URL = API_BASE_URL;
 
 export default function SubmissionPage() {
   const { token, user } = useAuth();
